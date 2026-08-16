@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Velectron 3D Asteroids - Arcade Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #0a0e27 0%, #1a1f3a 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: #00ff88;
+            overflow: hidden;
+        }
+        
+        #gameContainer {
+            position: relative;
+            width: 100%;
+            height: 100vh;
+            background: #000;
+        }
+        
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        
+        #ui {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            font-family: 'Courier New', monospace;
+        }
+        
+        #hud {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            font-size: 18px;
+            color: #00ff88;
+            text-shadow: 0 0 10px #00ff88;
+            z-index: 100;
+        }
+        
+        #score {
+            margin-bottom: 10px;
+        }
+        
+        #lives {
+            margin-bottom: 10px;
+        }
+        
+        #level {
+            margin-bottom: 10px;
+        }
+        
+        #menu {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            background: rgba(0, 0, 0, 0.9);
+            padding: 40px;
+            border: 2px solid #00ff88;
+            border-radius: 10px;
+            z-index: 200;
+            pointer-events: auto;
+            display: none;
+            box-shadow: 0 0 30px #00ff88;
+        }
+        
+        #menu.active {
+            display: block;
+        }
+        
+        #menu h1 {
+            font-size: 48px;
+            margin-bottom: 20px;
+            color: #00ff88;
+            text-shadow: 0 0 20px #00ff88;
+        }
+        
+        #menu p {
+            font-size: 18px;
+            margin-bottom: 30px;
+            color: #00ff88;
+        }
+        
+        #menu button {
+            background: #00ff88;
+            color: #000;
+            border: none;
+            padding: 15px 40px;
+            font-size: 20px;
+            cursor: pointer;
+            border-radius: 5px;
+            font-weight: bold;
+            transition: all 0.3s;
+            margin: 10px;
+            pointer-events: auto;
+        }
+        
+        #menu button:hover {
+            background: #00cc66;
+            transform: scale(1.05);
+            box-shadow: 0 0 20px #00ff88;
+        }
+        
+        #gameOverMenu {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            background: rgba(0, 0, 0, 0.95);
+            padding: 40px;
+            border: 3px solid #ff0055;
+            border-radius: 10px;
+            z-index: 200;
+            pointer-events: auto;
+            display: none;
+            box-shadow: 0 0 40px #ff0055;
+        }
+        
+        #gameOverMenu.active {
+            display: block;
+        }
+        
+        #gameOverMenu h1 {
+            font-size: 48px;
+            margin-bottom: 20px;
+            color: #ff0055;
+            text-shadow: 0 0 20px #ff0055;
+        }
+        
+        #finalScore {
+            font-size: 32px;
+            margin-bottom: 20px;
+            color: #00ff88;
+        }
+        
+        #leaderboard {
+            margin: 30px 0;
+            text-align: left;
+            background: rgba(0, 255, 136, 0.1);
+            padding: 20px;
+            border-radius: 5px;
+            max-width: 400px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        
+        #leaderboard h3 {
+            color: #00ff88;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+        
+        .leaderboard-entry {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(0, 255, 136, 0.3);
+            color: #00ff88;
+        }
+        
+        .leaderboard-entry:last-child {
+            border-bottom: none;
+        }
+        
+        #controls {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            font-size: 14px;
+            color: #00ff88;
+            opacity: 0.7;
+        }
+        
+        .control-line {
+            margin-bottom: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas"></canvas>
+        <div id="ui">
+            <div id="hud">
+                <div id="score">SCORE: 0</div>
+                <div id="lives">LIVES: 3</div>
+                <div id="level">LEVEL: 1</div>
+            </div>
+            <div id="menu" class="active">
+                <h1>VELECTRON 3D</h1>
+                <h2 style="color: #00ff88; margin-bottom: 20px;">ASTEROIDS</h2>
+                <p>Destroy asteroids and survive!</p>
+                <p style="font-size: 14px; margin-bottom: 20px;">Arrow Keys to Move | Space to Shoot</p>
+                <button onclick="game.startGame()">START GAME</button>
+            </div>
+            <div id="gameOverMenu">
+                <h1>GAME OVER</h1>
+                <div id="finalScore">SCORE: 0</div>
+                <div id="leaderboard">
+                    <h3>TOP SCORES</h3>
+                    <div id="leaderboardList"></div>
+                </div>
+                <button onclick="game.returnToMenu()">MAIN MENU</button>
+                <button onclick="game.startGame()">PLAY AGAIN</button>
+            </div>
+            <div id="controls">
+                <div class="control-line">↑ ↓ ← → Move</div>
+                <div class="control-line">SPACE Shoot</div>
+                <div class="control-line">P Pause</div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        class VelectronGame {
+            constructor() {
+                this.canvas = document.getElementById('gameCanvas');
+                this.scene = new THREE.Scene();
+                this.camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 10000);
+                this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, alpha: false });
+                this.renderer.setSize(window.innerWidth, window.innerHeight);
+                this.renderer.setClearColor(0x000000);
+                this.renderer.shadowMap.enabled = true;
+                
+                this.camera.position.z = 50;
+                
+                // Game state
+                this.gameState = 'menu'; // menu, playing, paused, gameOver
+                this.score = 0;
+                this.lives = 3;
+                this.level = 1;
+                this.isPaused = false;
+                this.leaderboard = this.loadLeaderboard();
+                
+                // Game objects
+                this.player = null;
+                this.asteroids = [];
+                this.bullets = [];
+                this.particles = [];
+                
+                // Input
+                this.keys = {};
+                this.setupInput();
+                
+                // Lighting
+                this.setupLighting();
+                
+                // Game loop
+                this.animate();
+                
+                // Responsive
+                window.addEventListener('resize', () => this.onWindowResize());
+            }
+            
+            setupLighting() {
+                const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+                this.scene.add(ambientLight);
+                
+                const pointLight = new THREE.PointLight(0x00ff88, 1, 100);
+                pointLight.position.set(30, 30, 30);
+                pointLight.castShadow = true;
+                this.scene.add(pointLight);
+                
+                const pointLight2 = new THREE.PointLight(0xff0055, 0.8, 100);
+                pointLight2.position.set(-30, -30, 30);
+                this.scene.add(pointLight2);
+            }
+            
+            setupInput() {
+                document.addEventListener('keydown', (e) => {
+                    this.keys[e.key] = true;
+                    if (e.key === ' ') {
+                        e.preventDefault();
+                        if (this.gameState === 'playing') this.player.shoot();
+                    }
+                    if (e.key === 'p' || e.key === 'P') {
+                        if (this.gameState === 'playing') this.togglePause();
+                    }
+                });
+                
+                document.addEventListener('keyup', (e) => {
+                    this.keys[e.key] = false;
+                });
+            }
+            
+            createPlayer() {
+                const geometry = new THREE.ConeGeometry(1, 3, 8);
+                const material = new THREE.MeshStandardMaterial({ 
+                    color: 0x00ff88,
+                    emissive: 0x00ff88,
+                    emissiveIntensity: 0.5
+                });
+                const mesh = new THREE.Mesh(geometry, material);
+                mesh.castShadow = true;
+                mesh.receiveShadow = true;
+                
+                this.player = {
+                    mesh: mesh,
+                    position: new THREE.Vector3(0, 0, 0),
+                    velocity: new THREE.Vector3(0, 0, 0),
+                    rotation: 0,
+                    speed: 0.5,
+                    rotationSpeed: 0.15,
+                    shootCooldown: 0,
+                    shoot: () => {
+                        if (this.player.shootCooldown <= 0) {
+                            const bullet = this.createBullet(
+                                this.player.position.clone(),
+                                this.player.rotation
+                            );
+                            this.bullets.push(bullet);
+                            this.player.shootCooldown = 10;
+                        }
+                    }
+                };
+                
+                this.player.mesh.position.copy(this.player.position);
+                this.scene.add(this.player.mesh);
+            }
+            
+            createBullet(position, angle) {
+                const geometry = new THREE.SphereGeometry(0.3, 8, 8);
+                const material = new THREE.MeshStandardMaterial({ 
+                    color: 0xffff00,
+                    emissive: 0xffff00,
+                    emissiveIntensity: 1
+                });
+                const mesh = new THREE.Mesh(geometry, material);
+                mesh.position.copy(position);
+                mesh.castShadow = true;
+                this.scene.add(mesh);
+                
+                const speed = 1.5;
+                return {
+                    mesh: mesh,
+                    position: position.clone(),
+                    velocity: new THREE.Vector3(
+                        Math.cos(angle) * speed,
+                        Math.sin(angle) * speed,
+                        0
+                    ),
+                    lifetime: 200
+                };
+            }
+            
+            createAsteroid(position, size = 3, velocity = null) {
+                const geometry = new THREE.IcosahedronGeometry(size, 4);
+                const material = new THREE.MeshStandardMaterial({ 
+                    color: new THREE.Color().setHSL(Math.random(), 0.7, 0.5),
+                    roughness: 0.7,
+                    metalness: 0.3
+                });
+                const mesh = new THREE.Mesh(geometry, material);
+                mesh.position.copy(position);
+                mesh.castShadow = true;
+                mesh.receiveShadow = true;
+                
+                // Random rotation
+                mesh.rotation.x = Math.random() * Math.PI;
+                mesh.rotation.y = Math.random() * Math.PI;
+                mesh.rotation.z = Math.random() * Math.PI;
+                
+                this.scene.add(mesh);
+                
+                if (!velocity) {
+                    velocity = new THREE.Vector3(
+                        (Math.random() - 0.5) * 0.5,
+                        (Math.random() - 0.5) * 0.5,
+                        0
+                    );
+                }
+                
+                return {
+                    mesh: mesh,
+                    position: position.clone(),
+                    velocity: velocity,
+                    size: size,
+                    rotation: new THREE.Vector3(
+                        (Math.random() - 0.5) * 0.05,
+                        (Math.random() - 0.5) * 0.05,
+                        (Math.random() - 0.5) * 0.05
+                    )
+                };
+            }
+            
+            spawnAsteroids(count, size = 3) {
+                for (let i = 0; i < count; i++) {
+                    const angle = (Math.PI * 2 * i) / count;
+                    const distance = 40;
+                    const position = new THREE.Vector3(
+                        Math.cos(angle) * distance,
+                        Math.sin(angle) * distance,
+                        0
+                    );
+                    this.asteroids.push(this.createAsteroid(position, size));
+                }
+            }
+            
+            createParticles(position, count = 10) {
+                for (let i = 0; i < count; i++) {
+                    const geometry = new THREE.SphereGeometry(0.2, 4, 4);
+                    const material = new THREE.MeshStandardMaterial({ 
+                        color: 0xff6600,
+                        emissive: 0xff6600,
+                        emissiveIntensity: 1
+                    });
+                    const mesh = new THREE.Mesh(geometry, material);
+                    mesh.position.copy(position);
+                    this.scene.add(mesh);
+                    
+                    const angle = (Math.PI * 2 * i) / count;
+                    const speed = 0.3 + Math.random() * 0.3;
+                    
+                    this.particles.push({
+                        mesh: mesh,
+                        position: position.clone(),
+                        velocity: new THREE.Vector3(
+                            Math.cos(angle) * speed,
+                            Math.sin(angle) * speed,
+                            (Math.random() - 0.5) * 0.2
+                        ),
+                        lifetime: 60
+                    });
+                }
+            }
+            
+            startGame() {
+                this.gameState = 'playing';
+                this.score = 0;
+                this.lives = 3;
+                this.level = 1;
+                this.isPaused = false;
+                
+                // Clear scene
+                this.asteroids.forEach(a => this.scene.remove(a.mesh));
+                this.bullets.forEach(b => this.scene.remove(b.mesh));
+                this.particles.forEach(p => this.scene.remove(p.mesh));
+                this.asteroids = [];
+                this.bullets = [];
+                this.particles = [];
+                
+                if (this.player) this.scene.remove(this.player.mesh);
+                
+                // Create player
+                this.createPlayer();
+                
+                // Spawn initial asteroids
+                this.spawnAsteroids(3 + this.level, 3);
+                
+                document.getElementById('menu').classList.remove('active');
+                document.getElementById('gameOverMenu').classList.remove('active');
+                this.updateHUD();
+            }
+            
+            togglePause() {
+                this.isPaused = !this.isPaused;
+            }
+            
+            returnToMenu() {
+                this.gameState = 'menu';
+                this.isPaused = false;
+                
+                // Clear scene
+                this.asteroids.forEach(a => this.scene.remove(a.mesh));
+                this.bullets.forEach(b => this.scene.remove(b.mesh));
+                this.particles.forEach(p => this.scene.remove(p.mesh));
+                this.asteroids = [];
+                this.bullets = [];
+                this.particles = [];
+                
+                if (this.player) this.scene.remove(this.player.mesh);
+                
+                document.getElementById('menu').classList.add('active');
+                document.getElementById('gameOverMenu').classList.remove('active');
+            }
+            
+            gameOver() {
+                this.gameState = 'gameOver';
+                this.addToLeaderboard(this.score);
+                this.displayGameOver();
+            }
+            
+            displayGameOver() {
+                document.getElementById('finalScore').textContent = `SCORE: ${this.score}`;
+                const leaderboardList = document.getElementById('leaderboardList');
+                leaderboardList.innerHTML = '';
+                
+                this.leaderboard.slice(0, 5).forEach((entry, index) => {
+                    const div = document.createElement('div');
+                    div.className = 'leaderboard-entry';
+                    div.innerHTML = `<span>${index + 1}. ${entry.name}</span><span>${entry.score}</span>`;
+                    leaderboardList.appendChild(div);
+                });
+                
+                document.getElementById('gameOverMenu').classList.add('active');
+            }
+            
+            addToLeaderboard(score) {
+                this.leaderboard.push({ name: 'PLAYER', score: score });
+                this.leaderboard.sort((a, b) => b.score - a.score);
+                this.leaderboard = this.leaderboard.slice(0, 10);
+                localStorage.setItem('velectronLeaderboard', JSON.stringify(this.leaderboard));
+            }
+            
+            loadLeaderboard() {
+                const saved = localStorage.getItem('velectronLeaderboard');
+                return saved ? JSON.parse(saved) : [
+                    { name: 'VELECTRON', score: 10000 },
+                    { name: 'ARCADE', score: 8500 },
+                    { name: 'MASTER', score: 7200 }
+                ];
+            }
+            
+            updateHUD() {
+                document.getElementById('score').textContent = `SCORE: ${this.score}`;
+                document.getElementById('lives').textContent = `LIVES: ${this.lives}`;
+                document.getElementById('level').textContent = `LEVEL: ${this.level}`;
+            }
+            
+            update() {
+                if (this.gameState !== 'playing' || this.isPaused) return;
+                
+                // Update player
+                if (this.player) {
+                    if (this.keys['ArrowLeft']) this.player.rotation += this.player.rotationSpeed;
+                    if (this.keys['ArrowRight']) this.player.rotation -= this.player.rotationSpeed;
+                    if (this.keys['ArrowUp']) {
+                        this.player.velocity.x += Math.cos(this.player.rotation) * this.player.speed;
+                        this.player.velocity.y += Math.sin(this.player.rotation) * this.player.speed;
+                    }
+                    
+                    // Damping
+                    this.player.velocity.multiplyScalar(0.98);
+                    
+                    // Limit speed
+                    const maxSpeed = 1;
+                    if (this.player.velocity.length() > maxSpeed) {
+                        this.player.velocity.normalize().multiplyScalar(maxSpeed);
+                    }
+                    
+                    this.player.position.add(this.player.velocity);
+                    
+                    // Wrap around screen
+                    const boundary = 60;
+                    if (this.player.position.x > boundary) this.player.position.x = -boundary;
+                    if (this.player.position.x < -boundary) this.player.position.x = boundary;
+                    if (this.player.position.y > boundary) this.player.position.y = -boundary;
+                    if (this.player.position.y < -boundary) this.player.position.y = boundary;
+                    
+                    this.player.mesh.position.copy(this.player.position);
+                    this.player.mesh.rotation.z = -this.player.rotation;
+                    
+                    this.player.shootCooldown--;
+                }
+                
+                // Update bullets
+                for (let i = this.bullets.length - 1; i >= 0; i--) {
+                    const bullet = this.bullets[i];
+                    bullet.position.add(bullet.velocity);
+                    bullet.mesh.position.copy(bullet.position);
+                    bullet.lifetime--;
+                    
+                    if (bullet.lifetime <= 0 || bullet.position.length() > 100) {
+                        this.scene.remove(bullet.mesh);
+                        this.bullets.splice(i, 1);
+                    }
+                }
+                
+                // Update asteroids
+                for (let i = this.asteroids.length - 1; i >= 0; i--) {
+                    const asteroid = this.asteroids[i];
+                    asteroid.position.add(asteroid.velocity);
+                    asteroid.mesh.position.copy(asteroid.position);
+                    
+                    asteroid.mesh.rotation.x += asteroid.rotation.x;
+                    asteroid.mesh.rotation.y += asteroid.rotation.y;
+                    asteroid.mesh.rotation.z += asteroid.rotation.z;
+                    
+                    // Wrap around
+                    const boundary = 70;
+                    if (asteroid.position.x > boundary) asteroid.position.x = -boundary;
+                    if (asteroid.position.x < -boundary) asteroid.position.x = boundary;
+                    if (asteroid.position.y > boundary) asteroid.position.y = -boundary;
+                    if (asteroid.position.y < -boundary) asteroid.position.y = boundary;
+                }
+                
+                // Update particles
+                for (let i = this.particles.length - 1; i >= 0; i--) {
+                    const particle = this.particles[i];
+                    particle.position.add(particle.velocity);
+                    particle.mesh.position.copy(particle.position);
+                    particle.lifetime--;
+                    particle.mesh.material.opacity = particle.lifetime / 60;
+                    
+                    if (particle.lifetime <= 0) {
+                        this.scene.remove(particle.mesh);
+                        this.particles.splice(i, 1);
+                    }
+                }
+                
+                // Collision detection: bullets vs asteroids
+                for (let i = this.bullets.length - 1; i >= 0; i--) {
+                    const bullet = this.bullets[i];
+                    for (let j = this.asteroids.length - 1; j >= 0; j--) {
+                        const asteroid = this.asteroids[j];
+                        const distance = bullet.position.distanceTo(asteroid.position);
+                        
+                        if (distance < asteroid.size + 0.5) {
+                            // Hit!
+                            this.createParticles(asteroid.position, 15);
+                            this.score += Math.floor(100 / asteroid.size);
+                            
+                            this.scene.remove(bullet.mesh);
+                            this.bullets.splice(i, 1);
+                            
+                            this.scene.remove(asteroid.mesh);
+                            this.asteroids.splice(j, 1);
+                            
+                            // Spawn smaller asteroids
+                            if (asteroid.size > 1) {
+                                for (let k = 0; k < 2; k++) {
+                                    const newAsteroid = this.createAsteroid(
+                                        asteroid.position.clone(),
+                                        asteroid.size - 1,
+                                        asteroid.velocity.clone().multiplyScalar(0.8)
+                                    );
+                                    this.asteroids.push(newAsteroid);
+                                }
+                            }
+                            
+                            break;
+                        }
+                    }
+                }
+                
+                // Collision detection: player vs asteroids
+                if (this.player) {
+                    for (let i = this.asteroids.length - 1; i >= 0; i--) {
+                        const asteroid = this.asteroids[i];
+                        const distance = this.player.position.distanceTo(asteroid.position);
+                        
+                        if (distance < asteroid.size + 1) {
+                            // Player hit!
+                            this.createParticles(this.player.position, 20);
+                            this.lives--;
+                            
+                            if (this.lives <= 0) {
+                                this.gameOver();
+                            } else {
+                                this.player.position.set(0, 0, 0);
+                                this.player.velocity.set(0, 0, 0);
+                                this.player.mesh.position.copy(this.player.position);
+                            }
+                            break;
+                        }
+                    }
+                }
+                
+                // Check if all asteroids destroyed
+                if (this.asteroids.length === 0 && this.gameState === 'playing') {
+                    this.level++;
+                    this.spawnAsteroids(3 + this.level, 3);
+                }
+                
+                this.updateHUD();
+            }
+            
+            animate() {
+                requestAnimationFrame(() => this.animate());
+                
+                this.update();
+                this.renderer.render(this.scene, this.camera);
+            }
+            
+            onWindowResize() {
+                const width = window.innerWidth;
+                const height = window.innerHeight;
+                this.camera.aspect = width / height;
+                this.camera.updateProjectionMatrix();
+                this.renderer.setSize(width, height);
+            }
+        }
+        
+        // Initialize game
+        const game = new VelectronGame();
+    </script>
+</body>
+</html>
